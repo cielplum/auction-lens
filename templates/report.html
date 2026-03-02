@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Auction Lens</title>
+    <style>{{ css }}</style>
+</head>
+<body>
+
+<header class="site-header">
+    <h1>Auction Lens</h1>
+    <p class="subtitle">Language, Description &amp; Price in the Art Market</p>
+</header>
+
+<nav class="toc">
+    <ol>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#methodology">Methodology</a></li>
+        <li><a href="#medium">By Medium</a></li>
+        <li><a href="#keywords">Keywords</a></li>
+        <li><a href="#trends">Trends</a></li>
+        <li><a href="#data">Data</a></li>
+    </ol>
+</nav>
+
+<main>
+
+    <!-- OVERVIEW -->
+    <section id="overview">
+        <h2>Overview</h2>
+        <p class="lead">
+            An analysis of {{ summary.total_lots }} auction lots, examining whether
+            the language used to describe artworks in catalogue entries has a measurable
+            effect on sale outcomes.
+        </p>
+
+        <div class="stat-grid">
+            <div class="stat-cell">
+                <div class="stat-value">{{ summary.total_lots }}</div>
+                <div class="stat-label">Lots Analyzed</div>
+            </div>
+            <div class="stat-cell">
+                <div class="stat-value">{{ summary.above_estimate_pct }}%</div>
+                <div class="stat-label">Sold Above Estimate</div>
+            </div>
+            <div class="stat-cell">
+                <div class="stat-value">{{ summary.mean_hammer_ratio|ratio }}x</div>
+                <div class="stat-label">Mean Hammer Ratio</div>
+            </div>
+            <div class="stat-cell">
+                <div class="stat-value">${{ summary.avg_hammer_price|commaformat }}</div>
+                <div class="stat-label">Avg. Hammer Price</div>
+            </div>
+        </div>
+
+        <p>
+            Of the lots studied, {{ summary.above_estimate_count }} sold above their
+            high estimate. The aggregate sale value across all lots totaled
+            ${{ summary.total_sale_value|commaformat }}.
+            {{ summary.best_performing_medium }} showed the strongest performance
+            relative to estimates, while {{ summary.worst_performing_medium }}
+            underperformed.
+        </p>
+    </section>
+
+    <!-- METHODOLOGY -->
+    <section id="methodology">
+        <h2>Methodology</h2>
+        <p>
+            Each lot's catalogue description was processed using spaCy's
+            <code>en_core_web_sm</code> model to extract named entities,
+            adjectives, and key noun phrases. These descriptive terms were then
+            cross-referenced against sale outcomes to identify which words
+            appear disproportionately in lots that exceeded their estimates.
+        </p>
+        <p>
+            The <em>hammer ratio</em> (hammer price divided by the midpoint of
+            the estimate range) serves as the primary performance metric.
+            A ratio above 1.0 indicates a lot sold above the center of its
+            estimate; above the high estimate is classified as "above estimate."
+        </p>
+        <p>
+            <em>Lift</em> measures how much more frequently a keyword appears
+            in above-estimate lots compared to below-estimate lots. A lift of
+            2.0 means the word is twice as common in outperforming works.
+        </p>
+    </section>
+
+    <!-- BY MEDIUM -->
+    <section id="medium">
+        <h2>Performance by Medium</h2>
+        <p>
+            Different mediums carry different expectations. Oil on canvas
+            commands traditional prestige; photography and prints occupy a
+            different price tier. The question: does medium affect the
+            likelihood of exceeding estimates?
+        </p>
+
+        {% if charts.medium_distribution %}
+        <figure>
+            <img src="data:image/png;base64,{{ charts.medium_distribution }}"
+                 alt="Price distribution by medium">
+            <figcaption>
+                Fig. 1 &mdash; Hammer-to-estimate ratio distribution by medium.
+                The dashed line marks parity with the estimate midpoint.
+            </figcaption>
+        </figure>
+        {% endif %}
+
+        {% if charts.medium_heatmap %}
+        <figure>
+            <img src="data:image/png;base64,{{ charts.medium_heatmap }}"
+                 alt="Medium performance heatmap">
+            <figcaption>
+                Fig. 2 &mdash; Performance heatmap: mean ratio and percentage
+                of lots selling above the high estimate, by medium.
+            </figcaption>
+        </figure>
+        {% endif %}
+
+        <h3>Medium Statistics</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Medium</th>
+                    <th>Lots</th>
+                    <th>Mean Ratio</th>
+                    <th>Median Ratio</th>
+                    <th>% Above Est.</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in medium_rows %}
+                <tr>
+                    <td>{{ row.medium }}</td>
+                    <td>{{ row.count }}</td>
+                    <td>{{ row.mean_ratio }}</td>
+                    <td>{{ row.median_ratio }}</td>
+                    <td>{{ row.pct_above }}%</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <!-- KEYWORDS -->
+    <section id="keywords">
+        <h2>The Language of Premium</h2>
+        <p>
+            Certain descriptive terms appear far more frequently in lots that
+            sell above estimate. These "premium signal" keywords suggest that
+            catalogue language either reflects genuine quality or actively
+            influences bidder behavior&mdash;likely both.
+        </p>
+
+        {% if summary.top_premium_keywords %}
+        <h3>Top Premium Keywords</h3>
+        <div class="keyword-list">
+            {% for kw in summary.top_premium_keywords %}
+            <span class="keyword-tag premium">{{ kw }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if charts.keyword_frequency %}
+        <figure>
+            <img src="data:image/png;base64,{{ charts.keyword_frequency }}"
+                 alt="Keyword frequency comparison">
+            <figcaption>
+                Fig. 3 &mdash; Frequency of top keywords in above-estimate vs.
+                below-estimate lots.
+            </figcaption>
+        </figure>
+        {% endif %}
+
+        {% if charts.premium_keywords %}
+        <figure>
+            <img src="data:image/png;base64,{{ charts.premium_keywords }}"
+                 alt="Premium keyword lift">
+            <figcaption>
+                Fig. 4 &mdash; Keyword lift: how much more likely each term
+                appears in above-estimate lots. Values above 1.0 indicate
+                positive correlation with premium outcomes.
+            </figcaption>
+        </figure>
+        {% endif %}
+
+        {% if keyword_rows %}
+        <h3>Keyword Analysis</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Keyword</th>
+                    <th>Total</th>
+                    <th>Above Est.</th>
+                    <th>Below Est.</th>
+                    <th>Lift</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in keyword_rows[:20] %}
+                <tr>
+                    <td>{{ row.keyword }}</td>
+                    <td>{{ row.total_count }}</td>
+                    <td>{{ row.above_count }}</td>
+                    <td>{{ row.below_count }}</td>
+                    <td>{{ row.lift }}x</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </section>
+
+    <!-- TRENDS -->
+    <section id="trends">
+        <h2>Trends Over Time</h2>
+        <p>
+            How has the relationship between estimates and hammer prices shifted
+            across sale years? Market cycles, changing collector tastes, and the
+            rise of new mediums all leave traces in the data.
+        </p>
+
+        {% if charts.year_trend %}
+        <figure>
+            <img src="data:image/png;base64,{{ charts.year_trend }}"
+                 alt="Hammer ratio trend over time">
+            <figcaption>
+                Fig. 5 &mdash; Mean hammer-to-estimate ratio by sale year.
+                Shaded area marks years where the average lot exceeded its
+                estimate midpoint.
+            </figcaption>
+        </figure>
+        {% endif %}
+    </section>
+
+    <!-- DATA SAMPLE -->
+    <section id="data">
+        <h2>Data Sample</h2>
+        <p>
+            A selection of entries from the dataset. The full dataset contains
+            {{ summary.total_lots }} lots spanning multiple decades, mediums,
+            and auction houses.
+        </p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Lot</th>
+                    <th>Artist</th>
+                    <th>Medium</th>
+                    <th>Year</th>
+                    <th>Est. Range</th>
+                    <th>Hammer</th>
+                    <th>Ratio</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in sample_rows %}
+                <tr>
+                    <td>{{ row.lot_number }}</td>
+                    <td>{{ row.artist }}</td>
+                    <td>{{ row.medium }}</td>
+                    <td>{{ row.year }}</td>
+                    <td>${{ row.estimate_low|commaformat }}&ndash;{{ row.estimate_high|commaformat }}</td>
+                    <td>${{ row.hammer_price|commaformat }}</td>
+                    <td>{{ row.hammer_ratio|ratio }}x</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+</main>
+
+<footer class="site-footer">
+    <p>
+        Auction Lens
+    </p>
+</footer>
+
+</body>
+</html>
